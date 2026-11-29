@@ -55,7 +55,7 @@ class CatalogCommands(CommandStrategy):
         self._cli.display(character, CharacterRenderer())
 
     def _create(self, args: Args) -> None:
-        name = input("Name ").strip()
+        name = input("Name: ").strip()
         if not name or self._catalog.find(name) is not None:
             self._cli.show_message("Name is empty or already exists.")
             return
