@@ -12,7 +12,7 @@ class JsonRepository:
 
     def save(self, characters: list[Character]) -> None:
         """Write the characters to the file."""
-        with open(self._path, "w", encoding="utf=8") as file:
+        with open(self._path, "w", encoding="utf-8") as file:
             json.dump([asdict(c) for c in characters], file, indent=4)
 
     def load(self) -> list[Character]:
