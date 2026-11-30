@@ -4,6 +4,8 @@ from core.character_profile import CharacterProfile
 class ProfileParser:
     """Converts raw JSON data from the API into core models."""
 
+    IMAGE_KEYS = ("mihoyo_icon", "hoyowiki_icon", "card")
+
     def parse(self, data) -> CharacterProfile:
         """Build a profile from a JSON dict. Raises ValueError if data is bad."""
         if not isinstance(data, dict) or "name" not in data:
@@ -26,9 +28,10 @@ class ProfileParser:
         return [str(name) for name in data]
 
     def _find_image(self, images) -> str:
-        """Return the first link from the images block or an empty string."""
+        """Return the first working link from the images block by priority."""
         if isinstance(images, dict):
-            for value in images.values():
+            for key in self.IMAGE_KEYS:
+                value = images.get(key)
                 if isinstance(value, str) and value.startswith("http"):
                     return value
         return ""
