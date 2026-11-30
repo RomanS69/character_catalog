@@ -1,12 +1,12 @@
 # Character Catalog - Design Document
 
-**Author:** Chertkov Roman  **Version:** 1.1 (Practical 14: Business logic)
+**Author:** Chertkov Roman  **Version:** 1.2 (Practical 15: Data persistence)
 
 ## 1. Introduction
 A small application for browsing and creating game characters.
-This version implements the console user interface (CLI) and the business
-logic layer (Core): downloading character data from a web API and parsing
-it into models. Saving downloaded data is planned for the Data layer.
+This version implements the console user interface (CLI), the business
+logic layer (Core) and local persistence in the Data layer: user characters
+are saved in a JSON file and character portraits are cached as image files.
 
 ## 2. Requirements
 - List all characters (with sorting) and refresh the list from storage.
@@ -28,7 +28,7 @@ CLI (presentation) -> Core (business logic) -> Data (persistence)
 |-------|---------|----------------|
 | Presentation | cli | Input parsing, commands, console output |
 | Core | core | Character model, Catalog |
-| Data | data | JsonRepository (save/load) |
+| Data, FileImageStore | data | JsonRepository (save/load) |
 
 ## 5. CLI design
 ### 5.1 Components
@@ -76,6 +76,7 @@ Catalog and JsonRepository.
 - **ProfileParser**: converts raw JSON (dict/list) to models. Reads only the needed fields, missing optional fields get default values, wrong data raises ValueError.
 - **CharacterSource** (interface): provides raw JSON (`get_names`, `get_character`) and raises `CharacterSourceError` if the source is unreachable. Defined in Core, implemented in the Data layer (**GenshinApiSource**, genshin-db-api), so Core does not depend on HTTP (Dependency Inversion, Strategy).
 - **ProfileService** (Facade): the single entry point of Core for the UI: `get_available_names`, `load(name)`, `get_loaded`.
+- **ImageStore** (interface): returns a local file path for a character image (`get_local_path`) and raises `ImageStoreError` on failure. Implemented in the Data layer by **FileImageStore**.
 
 ### 8.2 Data flow
 UI -> ProfileService.load(name) -> CharacterSource (API) -> raw JSON -> ProfileParser -> CharacterProfile -> stored in the service -> UI.
@@ -97,3 +98,20 @@ Unreachable server -> CharacterSourceError; unknown character or bad JSON -> Val
 
 ### 8.5 Notes
 Game mechanics (damage formulas, turns) are not part of this version: the project implements the character catalog theme.
+
+## 9. Data persistence
+
+### 9.1 Approach
+Serialization to files is used instead of a database. User characters are serialized to JSON (`characters.json`, working directory). Portraits are binary data, so they are stored as plain image files. A database is not needed for such a small amount of simple data.
+
+### 10.2 Image cache
+- Location: `<user home>/.character_catalog/images/` (a hidden folder in the user directory, so the application does not clutter other folders).
+- File name: lower-cased character name with spaces replaced by `_`, plus the extension from the image URL (for example `hu_tao.png`).
+- FLow: `ProfileService.load` -> `ImageStore.get_local_path(name, url)`. If the file exists, its path is returned without any network request. Otherwise the image is downloaded, written to the file and the path is returned. The path is stored in `CharacterProfile.local_image`.
+- Policy: images never expire. To refresh an image, delete its file.
+
+### 10.3 Dependencies and errors
+Core depends only on the `ImageStore` interface. If saving an image fails (no link, no network, no disk access), `local_image` stays empty and the character is still loaded; the UI shows "not_saved".
+
+### 10.4 Limitations
+Downloaded character profiles themselves are kept in memory only and are fetched again after restart; the image files are reused.
