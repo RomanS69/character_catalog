@@ -13,5 +13,6 @@ class ProfileRenderer(Renderer):
             f"Rarity:  {item.rarity} stars\n"
             f"Region:  {item.region}\n"
             f"Image:   {item.image_url}\n"
+            f"Saved:   {item.local_image or 'not saved'}\n"
             f"{item.description}"
         )

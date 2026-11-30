@@ -4,6 +4,7 @@ from cli.profile_commands import ProfileCommands
 from core.catalog import Catalog
 from core.profile_parser import ProfileParser
 from core.profile_service import ProfileService
+from data.file_image_store import FileImageStore
 from data.genshin_api_source import GenshinApiSource
 from data.json_repository import JsonRepository
 
@@ -13,7 +14,7 @@ def main() -> None:
     catalog = Catalog()
     repository = JsonRepository()
     catalog.set_user_characters(repository.load())
-    service = ProfileService(GenshinApiSource(), ProfileParser())
+    service = ProfileService(GenshinApiSource(), ProfileParser(), FileImageStore())
 
     cli = CLI()
     cli.use_strategy(CatalogCommands(cli, catalog, repository))
