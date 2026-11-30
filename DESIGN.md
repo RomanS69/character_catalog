@@ -1,11 +1,12 @@
 # Character Catalog - Design Document
 
-**Author:** Chertkov Roman  **Version:** 1.0 (Practical 13: CLI)
+**Author:** Chertkov Roman  **Version:** 1.1 (Practical 14: Business logic)
 
 ## 1. Introduction
 A small application for browsing and creating game characters.
-This version implements only the console user interface (CLI).
-Core and data layers are simple stubs and will be extended later.
+This version implements the console user interface (CLI) and the business
+logic layer (Core): downloading character data from a web API and parsing
+it into models. Saving downloaded data is planned for the Data layer.
 
 ## 2. Requirements
 - List all characters (with sorting) and refresh the list from storage.
