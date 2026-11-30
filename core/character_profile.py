@@ -13,3 +13,4 @@ class CharacterProfile:
     region: str
     description: str
     image_url: str
+    local_image: str = ""
