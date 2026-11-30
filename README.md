@@ -1,6 +1,6 @@
 # Character Catalog
 
-Console application for browsing and creating game characters (OOP course, Practical 13).
+Console application for browsing and creating game characters (OOP course, Practical 15).
 
 ## Run
     python main.py
