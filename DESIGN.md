@@ -50,16 +50,49 @@ CLI (presentation) -> Core (business logic) -> Data (persistence)
 | show <name> | Full info with image link |
 | create | Dialog: name, HP, power, image URL; saves automatically |
 | help / exit | Help / quit |
+| names | Show character names available on the server |
+| fetch <name> | Download a character from the server and show it |
+| profiles | Show downloaded characters |
 
 ### 5.4 Extensibility
-new commands (e.g. for the game) are added as a new CommandStrategy and
+New commands (e.g. for the game) are added as a new CommandStrategy and
 plugged with `cli.use_strategy`, without changing CLI (Open-Closed).
 New output formats are added as new Renderer classes.
 
 ## 6. Data
 Character: name (str), hp (int), power (int), image_url (str).
 File format: JSON list of such objects.
+Downloaded profiles are kept in memory only; saving them is planned for the Data layer.
 
 ## 7. Test plan
 Manual run of all commands; later: pytest unit tests for ArgParser, 
 Catalog and JsonRepository.
+
+## 8. Business logic layer (Core)
+
+### 8.1 Components
+- **CharacterProfile**: model of a character received from the API (name, title, element, weapon, rarity, region, description, image_url). It is a plain data container, ready to be turned into a ViewModel by a GUI.
+- **ProfileParser**: converts raw JSON (dict/list) to models. Reads only the needed fields, missing optional fields get default values, wrong data raises ValueError.
+- **CharacterSource** (interface): provides raw JSON (`get_names`, `get_character`) and raises `CharacterSourceError` if the source is unreachable. Defined in Core, implemented in the Data layer (**GenshinApiSource**, genshin-db-api), so Core does not depend on HTTP (Dependency Inversion, Strategy).
+- **ProfileService** (Facade): the single entry point of Core for the UI: `get_available_names`, `load(name)`, `get_loaded`.
+
+### 8.2 Data flow
+UI -> ProfileService.load(name) -> CharacterSource (API) -> raw JSON -> ProfileParser -> CharacterProfile -> stored in the service -> UI.
+
+### 8.3 Field mapping (API -> model)
+| API field | Model field |
+|-----------|-------------|
+| name | name |
+| title | title |
+| elementText | element |
+| weaponText | weapon |
+| rarity | rarity |
+| region | region |
+| description | description |
+| images (first link) | image_url |
+
+### 8.4 Error handling
+Unreachable server -> CharacterSourceError; unknown character or bad JSON -> ValueError. The UI shows a message and continues working.
+
+### 8.5 Notes
+Game mechanics (damage formulas, turns) are not part of this version: the project implements the character catalog theme.
