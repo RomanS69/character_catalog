@@ -1,21 +1,25 @@
 # Character Catalog - Design Document
 
-**Author:** Chertkov Roman  **Version:** 1.2 (Practical 15: Data persistence)
+**Author:** Chertkov Roman  **Version:** 1.3 (Practical 16: Graphical interface)
 
 ## 1. Introduction
 A small application for browsing and creating game characters.
 This version implements the console user interface (CLI), the business
-logic layer (Core) and local persistence in the Data layer: user characters
-are saved in a JSON file and character portraits are cached as image files.
+logic layer (Core), local persistence in the Data layer (user characters
+are saved in a JSON file and character portraits are cached as image files)
+and a graphical user interface (GUI) built with PyQt6 that shows downloaded
+characters as cards in a scrollable window.
 
 ## 2. Requirements
 - List all characters (with sorting) and refresh the list from storage.
 - Show full information about a character, including a link to its image.
 - Create a new character through a dialog.
 - Save user-created characters between runs.
+- Show downloaded characters as cards (portrait, name, short info) in a scrollable window.
+- Download a character by name or load several characters from the server list.
 
 ## 3. Assumptions and constraints
-- Python 3.10+, standard library only.
+- Python 3.10+. The standart library is enough for Core, Data and CLI; the GUI uses PyQt6 (the only external dependency, listed in requirements.txt).
 - Persistence is a JSON file (characters.json).
 - Default characters are hardcoded stubs.
 
@@ -26,7 +30,7 @@ CLI (presentation) -> Core (business logic) -> Data (persistence)
 
 | Layer | Package | Responsibility |
 |-------|---------|----------------|
-| Presentation | cli | Input parsing, commands, console output |
+| Presentation | cli, gui | Console input and output; graphical window with character cards |
 | Core | core | Character model, Catalog |
 | Data, FileImageStore | data | JsonRepository (save/load) |
 
@@ -104,14 +108,43 @@ Game mechanics (damage formulas, turns) are not part of this version: the projec
 ### 9.1 Approach
 Serialization to files is used instead of a database. User characters are serialized to JSON (`characters.json`, working directory). Portraits are binary data, so they are stored as plain image files. A database is not needed for such a small amount of simple data.
 
-### 10.2 Image cache
+### 9.2 Image cache
 - Location: `<user home>/.character_catalog/images/` (a hidden folder in the user directory, so the application does not clutter other folders).
 - File name: lower-cased character name with spaces replaced by `_`, plus the extension from the image URL (for example `hu_tao.png`).
 - FLow: `ProfileService.load` -> `ImageStore.get_local_path(name, url)`. If the file exists, its path is returned without any network request. Otherwise the image is downloaded, written to the file and the path is returned. The path is stored in `CharacterProfile.local_image`.
 - Policy: images never expire. To refresh an image, delete its file.
 
-### 10.3 Dependencies and errors
+### 9.3 Dependencies and errors
 Core depends only on the `ImageStore` interface. If saving an image fails (no link, no network, no disk access), `local_image` stays empty and the character is still loaded; the UI shows "not_saved".
 
-### 10.4 Limitations
+### 9.4 Limitations
 Downloaded character profiles themselves are kept in memory only and are fetched again after restart; the image files are reused.
+
+## 10. Graphical user interface (GUI)
+
+### 10.1 Technology
+The GUI is written with PyQt6 (Python bindings of the Qt framework). It is a second presentation layer next to the CLI. It depends only on Core (`ProfileService`, `CharacterProfile`) and does not know about the API or files, so both interfaces share the same Core. Start with `python main.py gui`. PyQt is imported only when the GUI starts, so the console mode works without it.
+
+### 10.2 Components
+- **MainWindow** (`QMainWindow`): the application window. Contains a toolbar (`QLineEdit`, buttons **Fetch** and **Load 5**), the card list and a status bar. It acts as a Facade over `ProfileService`.
+- **CardList** (`QScrollArea`): a reusable scrollable vertical list; scrolling with the scrollbar and the mouse wheel is provided by Qt.
+- **CardView** (`QFrame`): one character card. Contains a portrait (`QLabel` with `QPixmap`), the name, the title and a line with element, weapon, rarity and region.
+
+### 10.3 Widget tree
+MainWindow -> central widget -> toolbar (QLineEdit, QPushButton, QPushButton) and CardList -> container -> CardView* -> QLabel (portrait), QLabel (name), QLabel (title), QLabel (info). The tree is an application of the Composite pattern; widgets are arranged with Qt layouts (QHBoxLayout, QVBoxLayout).
+
+### 10.4 Events and data flow
+The GUI is event-driven: widget signals (`clicked`, `returnPressed`) are connected to handler methods (slots).
+1. The user presses **Fetch** (or **Load 5**).
+2. `MainWindow` calls `ProfileService.load(name)` (or `get_available_names` first).
+3. The service downloads and parses the data and saves the portrait through `ImageStore` (see section 9).
+4. `MainWindow` creates a `CardView` for the returned `CharacterProfile` and adds it to the list. A character that is already shown is not added twice.
+
+### 10.5 Portraits
+The card uses the local file from `CharacterProfile.local_image`. The image is loaded with `QPixmap` and scaled to 100x100 keeping the aspect ratio. If there is no file or it cannot be read, a grey "No image" placeholder is shown.
+
+### 10.6 Errors
+`CharacterSourceError` and `ValueError` from Core are shown in the status bar; the window keeps working.
+
+### 10.7 Limitations
+Network requests run in the UI thread, so the window can freeze for a moment while loading. Cards are not saved between runs; the cached portraits are reused.
