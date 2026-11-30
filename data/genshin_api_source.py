@@ -23,10 +23,13 @@ class GenshinApiSource(CharacterSource):
         url = self.BASE_URL + "?" + urllib.parse.urlencode(params)
         try:
             with urllib.request.urlopen(url, timeout=10) as response:
-                return json.loads(response.read().decode("utf-8"))
+                text = response.read().decode("utf-8")
         except urllib.error.HTTPError as error:
             if error.code == 404:
                 return None
             raise CharacterSourceError(f"Server error: {error.code}") from error
         except OSError as error:
             raise CharacterSourceError(f"Cannot reach the API: {error}") from error
+        if not text.strip():
+            return None
+        return json.loads(text)
