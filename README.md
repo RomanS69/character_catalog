@@ -13,7 +13,7 @@ An internet connection is required to download characters from the server.
 Windows SmartScreen may warn about an unsigned file: choose "More info" -> "Run anyway".
 
 ## Run from source
-Requires Python 3.10+. The console interface uses only the standart library, the graphical interface needs PyQt6:
+Requires Python 3.10+. The console interface uses only the standard library, the graphical interface needs PyQt6:
 
     pip install -r requirements.txt
 

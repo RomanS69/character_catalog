@@ -3,7 +3,7 @@
 **Author:** Chertkov Roman  **Version:** 1.5 (Final release)
 
 ## 1. Introduction
-Character Catalog is a small application for browsing and creating game characters. It implements the "character catalog" project theme: character data is downloaded from the genshin-db API and parsed in the Core layer, shown as cards with portraits in a graphical window (PyQt6) or as text in a console, portraits are cached as local files and user-created characters are saved to a JSON file. The application is built as a layered (n-tier) project covered by unit tests and is delivered as Windows executables in a GitHub release.
+Character Catalog is a small application for browsing and creating game characters. It implements the "character catalog" project theme: character data is downloaded from the genshin-db API and parsed in the Core layer, shown as cards with portraits in a graphical window (PyQt6) or as text in a console, portraits are cached as local files and user-created characters are saved to a JSON file. The application is built as a layered (n-tier) project covered by unit tests and is delivered as Windows executables in a GitHub release. The text game theme is not part of this project.
 
 ## 2. Requirements
 - List all characters (with sorting) and refresh the list from storage.
@@ -14,7 +14,7 @@ Character Catalog is a small application for browsing and creating game characte
 - Download a character by name or load several characters from the server list.
 
 ## 3. Assumptions and constraints
-- Python 3.10+. The standart library is enough for Core, Data and CLI; the GUI uses PyQt6 (the only external dependency, listed in requirements.txt).
+- Python 3.10+. The standard library is enough for Core, Data and CLI; the GUI uses PyQt6 (the only external dependency, listed in requirements.txt).
 - Building the executables additionally needs PyInstaller (development-only dependency, listed in requirements-dev.txt). End users need nothing installed.
 - Persistence is a JSON file (characters.json).
 - Default characters are hardcoded stubs.
@@ -35,14 +35,14 @@ CLI / GUI (presentation) -> Core (business logic) -> Data (persistence)
 ### 5.1 Components
 - **CLI** (Facade): `use_strategy`, `exec_command`, `display`, `run`.
 - **ArgParser / Args**: parses `selector arg1 --option value` (uses shlex to support quotes) into an Args object.
-- **CommandStrategy** (Strategy): base class holding a table selector -> handler. **CatalogCommands** is the concrete strategy.
-- **Renderer** (abstraction): `render(item) -> str`. Implementations: CharacterRenderer (full info) and CharacterListRenderer (short list).
+- **CommandStrategy** (Strategy): base class holding a table selector -> handler. Concrete strategies: **CatalogCommands** (list, refresh, show, create) and **ProfileCommands** (names, fetch, profiles).
+- **Renderer** (abstraction): `render(item) -> str`. Implementations: CharacterRenderer (full info) and CharacterListRenderer (short list) for catalog characters, ProfileRenderer (full info) and ProfileListRenderer (short list) for downloaded characters.
 
 ### 5.2 Flow
 1. `CLI.run` reads a line
 2. `ArgParser` converts it to Args.
 3. CLI asks each registered strategy whether it has the selector.
-4. The strategy handler runs, using Catalog / JsonRepository and printing through `CLI.display` with a Renderer.
+4. The strategy handler runs, using Catalog / JsonRepository / ProfileService and printing through `CLI.display` with a Renderer.
 
 ### 5.3 Commands
 | Command | Description |
@@ -164,6 +164,7 @@ The application is delivered as ready-made executables (direct delivery of compi
 Executables are built with PyInstaller. Because Python has no separate library files per layer, the packages `core`, `data`, `cli` and `gui`, the Python interpreter and PyQt6 are packed into a single file (`--onefile`). This is the Release configuration: only the code needed to run is included.
 
 | Executable | Entry point | Options | Purpose |
+|------------|-------------|---------|---------|
 | CharacterCatalog.exe | app_gui.py | `--onefile --windowed` | Graphical interface, no console window |
 | CharacterCatalogCLI.exe | main.py | `--onefile --exclude-module PyQt6` | Console interface, PyQt6 is not included to keep it small |
 
@@ -171,7 +172,7 @@ Executables are built with PyInstaller. Because Python has no separate library f
 
 ### 11.3 Build dependencies and steps
 - Windows, Python 3.10+.
-- `pip install -r requirements-dev.txt` installs PyQt6 and PyInstaller.
+- `pip install -r requirements-dev.txt` installs PyQt6, PyInstaller and pytest.
 - `python build.py` builds both executables into the `dist` folder (`build/`, `dist/` and `*.spec` are ignored by git).
 
 ### 11.4 Runtime requirements
