@@ -11,7 +11,7 @@ class CharacterListRenderer(Renderer):
         lines = []
         for number, character in enumerate(item, start=1):
             lines.append(
-                f"{number}. {character.name}"
+                f"{number}. {character.name} "
                 f"(HP {character.hp}, power {character.power})"
             )
         return "\n".join(lines)
