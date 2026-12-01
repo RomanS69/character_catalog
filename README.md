@@ -1,6 +1,6 @@
 # Character Catalog
 
-Application for browsing and creating game characters (OOP course, Practical 17).
+Application for browsing and creating game characters. Character data is downloaded from the genshin-db API, shown as cards in a window or as text in a console, and portraits are cached as local files. (OOP course project)
 
 ## Download (no Python needed)
 Windows executables are published in the
@@ -26,6 +26,10 @@ Graphical interface:
     python main.py gui
 
 In the console type `help` to see the commands. Created characters are saved to `characters.json`.
+
+## Run tests
+    pip install -r requirements-dev.txt
+    python -m pytest
 
 ## Build the executables
 Build on Windows to get `.exe` files:

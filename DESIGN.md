@@ -1,15 +1,9 @@
 # Character Catalog - Design Document
 
-**Author:** Chertkov Roman  **Version:** 1.4 (Practical 17: Deployment)
+**Author:** Chertkov Roman  **Version:** 1.5 (Final release)
 
 ## 1. Introduction
-A small application for browsing and creating game characters.
-This version implements the console user interface (CLI), the business
-logic layer (Core), local persistence in the Data layer (user characters
-are saved in a JSON file and character portraits are cached as image files),
-a graphical user interface (GUI) built with PyQt6 that shows downloaded
-characters as cards in a scrollable window, and deployment: the application
-is built into ready-to-use Windows executables published as a GitHub release.
+Character Catalog is a small application for browsing and creating game characters. It implements the "character catalog" project theme: character data is downloaded from the genshin-db API and parsed in the Core layer, shown as cards with portraits in a graphical window (PyQt6) or as text in a console, portraits are cached as local files and user-created characters are saved to a JSON file. The application is built as a layered (n-tier) project covered by unit tests and is delivered as Windows executables in a GitHub release.
 
 ## 2. Requirements
 - List all characters (with sorting) and refresh the list from storage.
@@ -28,13 +22,14 @@ is built into ready-to-use Windows executables published as a GitHub release.
 ## 4. Architecture
 Layered (n-tier) architecture; dependencies point inwards:
 
-CLI (presentation) -> Core (business logic) -> Data (persistence)
+CLI / GUI (presentation) -> Core (business logic) -> Data (persistence)
 
 | Layer | Package | Responsibility |
 |-------|---------|----------------|
 | Presentation | cli, gui | Console input and output; graphical window with character cards |
-| Core | core | Character model, Catalog |
-| Data, FileImageStore | data | JsonRepository (save/load) |
+| Core | core | Models (Character, CharacterProfile), Catalog, ProfileParser, ProfileService, interfaces CharacterSource and ImageStore |
+| Data | data | JsonRepository (save/load), GenshinApiSource (API), FileImageStore (image cache) |
+| Tests | tests | pytest unit tests |
 
 ## 5. CLI design
 ### 5.1 Components
@@ -69,11 +64,20 @@ New output formats are added as new Renderer classes.
 ## 6. Data
 Character: name (str), hp (int), power (int), image_url (str).
 File format: JSON list of such objects.
-Downloaded profiles are kept in memory only; saving them is planned for the Data layer.
+Downloaded profiles are kept in memory only and are requested again after a restart; their portraits are stored as image files (see section 9).
 
 ## 7. Test plan
-Manual run of all commands; later: pytest unit tests for ArgParser, 
-Catalog and JsonRepository.
+Unit tests are written with pytest in the `tests` folder and follow the Arrange-Act-Assert structure. Run them with `python -m pytest`.
+
+| Test file | What is checked |
+|-----------|-----------------|
+| test_arg_parser.py | selector, arguments, options, quotes, empty and bad input |
+| test_profile_parser.py | JSON to model mapping, default values, bad data, image link choice |
+| test_catalog.py | default and user characters, case-insensitive search |
+| test_json_repository.py | save and load round trip, missing file (temporary folder) |
+| test_profile_service.py | loading a profile and its image, image failure, bad data (fake source and image store) |
+
+Because Core depends on the interfaces `CharacterSource` and `ImageStore`, the service is tested with simple fake classes, without network and disk. The CLI, the GUI and the real API are checked manually: run every console command, load characters in the GUI, check the portrait cache and run the built executables.
 
 ## 8. Business logic layer (Core)
 
@@ -103,7 +107,7 @@ UI -> ProfileService.load(name) -> CharacterSource (API) -> raw JSON -> ProfileP
 Unreachable server -> CharacterSourceError; unknown character or bad JSON -> ValueError. The UI shows a message and continues working.
 
 ### 8.5 Notes
-Game mechanics (damage formulas, turns) are not part of this version: the project implements the character catalog theme.
+The project implements the character catalog theme, so game mechanics (damage formulas, turns, save games) are not part of it.
 
 ## 9. Data persistence
 
@@ -113,11 +117,11 @@ Serialization to files is used instead of a database. User characters are serial
 ### 9.2 Image cache
 - Location: `<user home>/.character_catalog/images/` (a hidden folder in the user directory, so the application does not clutter other folders).
 - File name: lower-cased character name with spaces replaced by `_`, plus the extension from the image URL (for example `hu_tao.png`).
-- FLow: `ProfileService.load` -> `ImageStore.get_local_path(name, url)`. If the file exists, its path is returned without any network request. Otherwise the image is downloaded, written to the file and the path is returned. The path is stored in `CharacterProfile.local_image`.
+- Flow: `ProfileService.load` -> `ImageStore.get_local_path(name, url)`. If the file exists, its path is returned without any network request. Otherwise the image is downloaded, written to the file and the path is returned. The path is stored in `CharacterProfile.local_image`.
 - Policy: images never expire. To refresh an image, delete its file.
 
 ### 9.3 Dependencies and errors
-Core depends only on the `ImageStore` interface. If saving an image fails (no link, no network, no disk access), `local_image` stays empty and the character is still loaded; the UI shows "not_saved".
+Core depends only on the `ImageStore` interface. If saving an image fails (no link, no network, no disk access), `local_image` stays empty and the character is still loaded; the console shows "not saved" and the GUI shows a "No image" placeholder.
 
 ### 9.4 Limitations
 Downloaded character profiles themselves are kept in memory only and are fetched again after restart; the image files are reused.
