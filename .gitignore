@@ -1,2 +1,5 @@
 __pycache__/
 characters.json
+build/
+dist/
+*.spec

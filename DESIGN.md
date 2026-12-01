@@ -1,14 +1,15 @@
 # Character Catalog - Design Document
 
-**Author:** Chertkov Roman  **Version:** 1.3 (Practical 16: Graphical interface)
+**Author:** Chertkov Roman  **Version:** 1.4 (Practical 17: Deployment)
 
 ## 1. Introduction
 A small application for browsing and creating game characters.
 This version implements the console user interface (CLI), the business
 logic layer (Core), local persistence in the Data layer (user characters
-are saved in a JSON file and character portraits are cached as image files)
-and a graphical user interface (GUI) built with PyQt6 that shows downloaded
-characters as cards in a scrollable window.
+are saved in a JSON file and character portraits are cached as image files),
+a graphical user interface (GUI) built with PyQt6 that shows downloaded
+characters as cards in a scrollable window, and deployment: the application
+is built into ready-to-use Windows executables published as a GitHub release.
 
 ## 2. Requirements
 - List all characters (with sorting) and refresh the list from storage.
@@ -20,6 +21,7 @@ characters as cards in a scrollable window.
 
 ## 3. Assumptions and constraints
 - Python 3.10+. The standart library is enough for Core, Data and CLI; the GUI uses PyQt6 (the only external dependency, listed in requirements.txt).
+- Building the executables additionally needs PyInstaller (development-only dependency, listed in requirements-dev.txt). End users need nothing installed.
 - Persistence is a JSON file (characters.json).
 - Default characters are hardcoded stubs.
 
@@ -148,3 +150,30 @@ The card uses the local file from `CharacterProfile.local_image`. The image is l
 
 ### 10.7 Limitations
 Network requests run in the UI thread, so the window can freeze for a moment while loading. Cards are not saved between runs; the cached portraits are reused.
+
+## 11. Build and deployment
+
+### 11.1 Delivery method
+The application is delivered as ready-made executables (direct delivery of compiled files). The files are published in a GitHub release, the source code stays available in the repository. The executables are not stored in git.
+
+### 11.2 Tool and configuration
+Executables are built with PyInstaller. Because Python has no separate library files per layer, the packages `core`, `data`, `cli` and `gui`, the Python interpreter and PyQt6 are packed into a single file (`--onefile`). This is the Release configuration: only the code needed to run is included.
+
+| Executable | Entry point | Options | Purpose |
+| CharacterCatalog.exe | app_gui.py | `--onefile --windowed` | Graphical interface, no console window |
+| CharacterCatalogCLI.exe | main.py | `--onefile --exclude-module PyQt6` | Console interface, PyQt6 is not included to keep it small |
+
+`app_gui.py` is a tiny entry point that calls `run_gui` from `main.py`, so the code is not duplicated.
+
+### 11.3 Build dependencies and steps
+- Windows, Python 3.10+.
+- `pip install -r requirements-dev.txt` installs PyQt6 and PyInstaller.
+- `python build.py` builds both executables into the `dist` folder (`build/`, `dist/` and `*.spec` are ignored by git).
+
+### 11.4 Runtime requirements
+Python is not required. An internet connection is needed to download characters and portraits. The application writes to the user directory only: the image cache `~/.character_catalog/images` and, in console mode, `characters.json` in the working directory.
+
+### 11.5 Limitations
+- The executables are built for Windows only; for another OS the build must be run on that OS.
+- The files are not code-signed, so Windows SmartScreen can show a warning.
+- The first start of a one-file executable is slower because it unpacks itself to a temporary folder.
